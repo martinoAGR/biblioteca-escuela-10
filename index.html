@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Gestión de Biblioteca - Escuela Técnica N°10 Güemes</title>
+    <style>
+        * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background-color: #f0f2f5; margin: 0; padding: 0; min-height: 100vh; display: flex; flex-direction: column; }
+        
+        /* Contenedor Auth (Login / Registro) */
+        #auth-screen { display: flex; justify-content: center; align-items: center; min-height: 100vh; background: #f0f2f5; padding: 20px; }
+        .auth-card { background: white; padding: 30px; border-radius: 12px; box-shadow: 0 6px 15px rgba(0,0,0,0.15); width: 100%; max-width: 480px; border-top: 6px solid #1a365d; }
+        
+        .school-header { text-align: center; margin-bottom: 20px; }
+        .school-logo { width: 90px; height: 90px; border-radius: 50%; object-fit: cover; margin-bottom: 10px; border: 3px solid #1a365d; box-shadow: 0 3px 6px rgba(0,0,0,0.1); }
+        .school-title { color: #1a365d; margin: 0; font-size: 1.35rem; font-weight: bold; line-height: 1.2; }
+        .school-location { color: #555; margin: 5px 0 0; font-size: 0.9rem; font-weight: 500; }
+        
+        /* Pestañas Login / Registro */
+        .auth-tabs { display: flex; border-bottom: 2px solid #e2e8f0; margin-bottom: 20px; }
+        .auth-tab { flex: 1; padding: 12px; text-align: center; font-weight: bold; cursor: pointer; border: none; background: transparent; color: #718096; transition: all 0.2s; border-bottom: 3px solid transparent; margin-bottom: -2px; }
+        .auth-tab.active { color: #1a365d; border-bottom: 3px solid #1a365d; }
+
+        .form-group { margin-bottom: 14px; }
+        .form-group label { display: block; margin-bottom: 5px; color: #1a365d; font-weight: bold; font-size: 0.9rem; }
+        .form-control { width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.95rem; outline: none; transition: border-color 0.2s; }
+        .form-control:focus { border-color: #1a365d; box-shadow: 0 0 0 3px rgba(26, 54, 93, 0.15); }
+        
+        /* Foto de perfil en Registro */
+        .photo-upload-container { display: flex; align-items: center; gap: 15px; background: #f8fafc; padding: 10px; border: 1px dashed #cbd5e1; border-radius: 8px; margin-bottom: 15px; }
+        .photo-preview { width: 60px; height: 60px; border-radius: 50%; background: #e2e8f0; object-fit: cover; display: flex; align-items: center; justify-content: center; overflow: hidden; border: 2px solid #1a365d; }
+        .photo-preview img { width: 100%; height: 100%; object-fit: cover; }
+        .photo-preview-placeholder { font-size: 1.8rem; color: #94a3b8; }
+        .photo-input-label { background: #1a365d; color: white; padding: 6px 12px; border-radius: 6px; font-size: 0.85rem; font-weight: bold; cursor: pointer; display: inline-block; }
+        .photo-input-label:hover { background: #132847; }
+        
+        .btn-auth { width: 100%; padding: 12px; border: none; border-radius: 6px; cursor: pointer; font-size: 1rem; font-weight: bold; background-color: #1a365d; color: white; margin-top: 10px; transition: background 0.2s; }
+        .btn-auth:hover { background-color: #c0392b; }
+
+        /* Pantalla Principal */
+        #main-screen { display: none; padding: 20px; max-width: 1300px; margin: 0 auto; width: 100%; }
+        header { background: #1a365d; color: white; padding: 15px 24px; border-radius: 10px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+        .header-brand { display: flex; align-items: center; gap: 15px; }
+        .header-logo { width: 55px; height: 55px; border-radius: 50%; border: 2px solid white; object-fit: cover; }
+        header h1 { margin: 0; font-size: 1.35rem; font-weight: bold; }
+        header p { margin: 2px 0 0; font-size: 0.85rem; opacity: 0.85; }
+        
+        /* Usuario Logueado (Estilo Red Social) */
+        .user-profile-header { display: flex; align-items: center; gap: 12px; background: rgba(255, 255, 255, 0.1); padding: 8px 16px; border-radius: 30px; border: 1px solid rgba(255, 255, 255, 0.2); }
+        .user-avatar { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; border: 2px solid #2ecc71; background: #e2e8f0; }
+        .user-details { text-align: left; }
+        .user-name { font-weight: bold; font-size: 0.92rem; display: block; }
+        .user-role { font-size: 0.78rem; opacity: 0.9; display: block; }
+        .logout-btn { background: #c0392b; color: white; border: none; padding: 5px 12px; border-radius: 15px; font-size: 0.75rem; font-weight: bold; cursor: pointer; margin-left: 10px; transition: background 0.2s; }
+        .logout-btn:hover { background: #962d22; }
+
+        .main-container { display: grid; grid-template-columns: 1.8fr 1.2fr; gap: 20px; }
+        @media (max-width: 900px) { .main-container { grid-template-columns: 1fr; } }
+
+        .panel { background: white; padding: 20px; border-radius: 10px; box-shadow: 0 2px 6px rgba(0,0,0,0.08); }
+        .panel-title { margin: 0 0 15px; color: #1a365d; font-size: 1.2rem; border-bottom: 2px solid #f1f5f9; padding-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
+        
+        /* Buscador y Filtros */
+        .search-box { width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 6px; margin-bottom: 12px; font-size: 0.95rem; }
+        .filtros { display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap; }
+        .btn-filtro { padding: 6px 14px; border: none; background: #e2e8f0; border-radius: 20px; cursor: pointer; font-weight: bold; font-size: 0.85rem; color: #4a5568; transition: all 0.2s; }
+        .btn-filtro:hover { background: #cbd5e1; }
+        .btn-filtro.activo { background: #1a365d; color: white; }
+
+        /* Lista de Recursos */
+        .recursos-list { list-style: none; padding: 0; margin: 0; max-height: 520px; overflow-y: auto; }
+        .recurso-item { display: flex; justify-content: space-between; align-items: center; padding: 14px; border-bottom: 1px solid #f1f5f9; border-radius: 6px; margin-bottom: 6px; transition: background 0.2s; }
+        .recurso-item:hover { background: #f8fafc; }
+        .recurso-info h4 { margin: 0 0 4px; color: #1e293b; font-size: 0.98rem; }
+        .tag-categoria { display: inline-block; padding: 3px 8px; border-radius: 4px; font-size: 0.75rem; font-weight: bold; background: #edf2f7; color: #1a365d; }
+        .status { font-size: 0.85rem; font-weight: bold; margin: 5px 0 0; }
+        .status-disponible { color: #2ecc71; }
+        .status-prestado { color: #e74c3c; }
+        .btn-accion { padding: 8px 14px; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; color: white; font-size: 0.85rem; transition: background 0.2s; }
+        .btn-prestar { background-color: #3498db; }
+        .btn-prestar:hover { background-color: #2980b9; }
+        .btn-devolver { background-color: #e67e22; }
+        .btn-devolver:hover { background-color: #d35400; }
+
+        /* Formulario Préstamo */
+        .loan-form h3 { margin-top: 0; color: #c0392b; font-size: 1.15rem; border-bottom: 2px solid #f1f5f9; padding-bottom: 10px; }
+        #loan-details { display: none; margin-top: 15px; }
+        .loan-group { margin-bottom: 12px; }
+        .loan-group label { display: block; margin-bottom: 5px; color: #1a365d; font-weight: bold; font-size: 0.88rem; }
+        .loan-control { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.92rem; }
+        .loan-buttons { display: flex; gap: 10px; margin-top: 20px; }
+        .confirm-btn { flex: 2; padding: 12px; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; color: white; background-color: #2ecc71; transition: background 0.2s; }
+        .confirm-btn:hover { background-color: #27ae60; }
+        .cancel-btn { flex: 1; padding: 12px; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; color: white; background-color: #95a5a6; transition: background 0.2s; }
+        .cancel-btn:hover { background-color: #7f8c8d; }
+    </style>
+</head>
+<body>
+
+    <!-- PANTALLA DE ACCESO INSTITUCIONAL (LOGIN / REGISTRO) -->
+    <div id="auth-screen">
+        <div class="auth-card">
+            <div class="school-header">
+                <!-- Imagen del Escudo de Güemes -->
+                <img id="logo-preview" class="school-logo" src="GTuGPez3Gt8123CM.png" alt="Escudo Escuela N°10" onerror="this.src='https://cdn-icons-png.flaticon.com/512/3306/3306613.png'">
+                <h1 class="school-title">Escuela Técnica N° 10<br>“Martín Miguel de Güemes”</h1>
+                <p class="school-location">San Luis, Argentina</p>
+            </div>
+
+            <!-- Selector de Pestaña -->
+            <div class="auth-tabs">
+                <button id="tab-login" class="auth-tab active" onclick="switchAuthTab('login')">INICIAR SESIÓN</button>
+                <button id="tab-register" class="auth-tab" onclick="switchAuthTab('register')">REGISTRARSE</button>
+            </div>
+
+            <!-- FORMULARIO DE ACCESO (LOGIN) -->
+            <form id="form-login" onsubmit="event.preventDefault(); login();">
+                <div class="form-group">
+                    <label for="login-cargo">Cargo / Rol:</label>
+                    <select id="login-cargo" class="form-control" onchange="toggleLoginCurso()">
+                        <option value="" disabled selected>Seleccione su cargo</option>
+                        <option value="Alumno">Alumno</option>
+                        <option value="Docente">Docente</option>
+                        <option value="Preceptor">Preceptor</option>
+                        <option value="Regente">Regente</option>
+                        <option value="Bibliotecario/a">Bibliotecario/a</option>
+                        <option value="Directivo/a">Directivo/a</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="login-nombre">Nombre y Apellido:</label>
+                    <input type="text" id="login-nombre" class="form-control" placeholder="Ej: Juan Pérez" required>
+                </div>
+
+                <div id="login-campos-alumno" style="display: none;">
+                    <div style="display: flex; gap: 10px;">
+                        <div style="flex: 1;">
+                            <label for="login-curso">Curso:</label>
+                            <select id="login-curso" class="form-control">
+                                <option value="1er Año">1er Año</option>
+                                <option value="2do Año">2do Año</option>
+                                <option value="3er Año">3er Año</option>
+                                <option value="4to Año">4to Año</option>
+                                <option value="5to Año">5to Año</option>
+                                <option value="6to Año">6to Año</option>
+                                <option value="7mo Año">7mo Año</option>
+                            </select>
+                        </div>
+                        <div style="flex: 1;">
+                            <label for="login-division">División:</label>
+                            <select id="login-division" class="form-control">
+                                <option value="A">A</option>
+                                <option value="B">B</option>
+                                <option value="C">C</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-group" style="margin-top: 10px;">
+                    <label for="login-pass">Contraseña:</label>
+                    <input type="password" id="login-pass" class="form-control" placeholder="Mínimo 8 caracteres" required>
+                </div>
+
+                <button type="submit" class="btn-auth">INGRESAR AL SISTEMA</button>
+            </form>
+
+            <!-- FORMULARIO DE REGISTRO -->
+            <form id="form-register" style="display: none;" onsubmit="event.preventDefault(); registrarUsuario();">
+                <div class="form-group">
+                    <label for="reg-cargo">Cargo / Rol:</label>
+                    <select id="reg-cargo" class="form-control" onchange="toggleRegCurso()" required>
+                        <option value="" disabled selected>Seleccione su cargo</option>
+                        <option value="Alumno">Alumno</option>
+                        <option value="Docente">Docente</option>
+                        <option value="Preceptor">Preceptor</option>
+                        <option value="Regente">Regente</option>
+                        <option value="Bibliotecario/a">Bibliotecario/a</option>
+                        <option value="Directivo/a">Directivo/a</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="reg-nombre">Nombre y Apellido:</label>
+                    <input type="text" id="reg-nombre" class="form-control" placeholder="Ej: Juan Pérez" required>
+                </div>
+
+                <div id="reg-campos-alumno" style="display: none;">
+                    <div style="display: flex; gap: 10px;">
+                        <div style="flex: 1;">
+                            <label for="reg-curso">Curso:</label>
+                            <select id="reg-curso" class="form-control">
+                                <option value="1er Año">1er Año</option>
+                                <option value="2do Año">2do Año</option>
+                                <option value="3er Año">3er Año</option>
+                                <option value="4to Año">4to Año</option>
+                                <option value="5to Año">5to Año</option>
+                                <option value="6to Año">6to Año</option>
+                                <option value="7mo Año">7mo Año</option>
+                            </select>
+                        </div>
+                        <div style="flex: 1;">
+                            <label for="reg-division">División:</label>
+                            <select id="reg-division" class="form-control">
+                                <option value="A">A</option>
+                                <option value="B">B</option>
+                                <option value="C">C</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Selección de Foto de Perfil -->
+                <div class="form-group" style="margin-top: 10px;">
+                    <label>Foto de Perfil:</label>
+                    <div class="photo-upload-container">
+                        <div class="photo-preview" id="reg-photo-preview">
+                            <span class="photo-preview-placeholder">👤</span>
+                        </div>
+                        <div>
+                            <label for="reg-photo" class="photo-input-label">Elegir Foto</label>
+                            <input type="file" id="reg-photo" accept="image/*" style="display: none;" onchange="previewPhoto(event)">
+                            <div style="font-size: 0.75rem; color: #64748b; margin-top: 4px;">Formato JPG / PNG</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="reg-pass">Crear Contraseña (mínimo 8 caracteres):</label>
+                    <input type="password" id="reg-pass" class="form-control" placeholder="Ej: Güemes2024*" minlength="8" required>
+                </div>
+
+                <button type="submit" class="btn-auth">CREAR CUENTA</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- PANTALLA PRINCIPAL DEL SISTEMA -->
+    <div id="main-screen">
+        <header>
+            <div class="header-brand">
+                <img src="GTuGPez3Gt8123CM.png" class="header-logo" alt="Escudo" onerror="this.src='https://cdn-icons-png.flaticon.com/512/3306/3306613.png'">
+                <div>
+                    <h1>Gestión de Recursos - Escuela N°10 Güemes</h1>
+                    <p>Sistema de Inventario y Biblioteca Escolar • San Luis</p>
+                </div>
+            </div>
+            
+            <!-- Perfil de Usuario Sesión (Estilo Red Social) -->
+            <div class="user-profile-header">
+                <img id="user-display-photo" class="user-avatar" src="" alt="Avatar">
+                <div class="user-details">
+                    <span id="operador-display-nombre" class="user-name"></span>
+                    <span id="operador-display-cargo" class="user-role"></span>
+                </div>
+                <button class="logout-btn" onclick="logout()">Cerrar Sesión</button>
+            </div>
+        </header>
+
+        <div class="main-container">
+            <!-- PANEL IZQUIERDO: INVENTARIO -->
+            <div class="panel">
+                <div class="panel-title">
+                    <span>Catálogo de Recursos Escolar</span>
+                    <span style="font-size: 0.85rem; color: #64748b; font-weight: normal;">Inventario activo</span>
+                </div>
+                
+                <!-- Buscador rápido -->
+                <input type="text" id="search-input" class="search-box" placeholder="🔍 Buscar recurso por nombre o código..." oninput="renderizarRecursos()">
+
+                <div class="filtros">
+                    <button class="btn-filtro activo" onclick="filtrar('Todos', this)">Todos</button>
+                    <button class="btn-filtro" onclick="filtrar('Tecnología', this)">Netbooks (1-12)</button>
+                    <button class="btn-filtro" onclick="filtrar('Accesorios', this)">Alargues</button>
+                    <button class="btn-filtro" onclick="filtrar('Libros', this)">Libros Clásicos (15)</button>
+                    <button class="btn-filtro" onclick="filtrar('Mapas', this)">Mapas</button>
+                </div>
+                <ul id="recursos-list" class="recursos-list"></ul>
+            </div>
+
+            <!-- PANEL DERECHO: PRÉSTAMO / DEVOLUCIÓN -->
+            <div class="panel loan-form">
+                <h3>Registro de Movimiento</h3>
+                <div id="no-item-selected" style="text-align: center; color: #7f8c8d; padding: 30px; border: 2px dashed #e2e8f0; border-radius: 8px;">
+                    <span style="font-size: 2rem; display: block; margin-bottom: 10px;">📋</span>
+                    Seleccione un recurso del panel izquierdo para gestionar un préstamo o devolución.
+                </div>
+
+                <div id="loan-details">
+                    <div class="loan-group">
+                        <label>Recurso Seleccionado:</label>
+                        <input type="text" id="selected-item-name" class="loan-control" readonly style="background: #f1f5f9; font-weight: bold;">
+                    </div>
+
+                    <div class="loan-group">
+                        <label for="solicitante-tipo">Rol del Solicitante:</label>
+                        <select id="solicitante-tipo" class="loan-control" onchange="toggleFormPrestamoAlumno()">
+                            <option value="Docente">Docente</option>
+                            <option value="Preceptor">Preceptor</option>
+                            <option value="Regente">Regente</option>
+                            <option value="Bibliotecario/a">Bibliotecario/a</option>
+                            <option value="Directivo/a">Directivo/a</option>
+                            <option value="Alumno">Alumno</option>
+                        </select>
+                    </div>
+
+                    <div class="loan-group">
+                        <label for="solicitante-nombre">Nombre y Apellido:</label>
+                        <input type="text" id="solicitante-nombre" class="loan-control" placeholder="Ej: Ana García">
+                    </div>
+
+                    <div id="prestamo-campos-alumno" style="display: none;">
+                        <div class="loan-group" style="display: flex; gap: 10px;">
+                            <div style="flex: 1;">
+                                <label for="prestamo-alumno-curso">Curso:</label>
+                                <select id="prestamo-alumno-curso" class="loan-control">
+                                    <option value="1er Año">1er Año</option>
+                                    <option value="2do Año">2do Año</option>
+                                    <option value="3er Año">3er Año</option>
+                                    <option value="4to Año">4to Año</option>
+                                    <option value="5to Año">5to Año</option>
+                                    <option value="6to Año">6to Año</option>
+                                    <option value="7mo Año">7mo Año</option>
+                                </select>
+                            </div>
+                            <div style="flex: 1;">
+                                <label for="prestamo-alumno-division">División:</label>
+                                <select id="prestamo-alumno-division" class="loan-control">
+                                    <option value="A">A</option>
+                                    <option value="B">B</option>
+                                    <option value="C">C</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="loan-buttons">
+                        <button class="confirm-btn" onclick="confirmarPrestamo()">CONFIRMAR PRÉSTAMO</button>
+                        <button class="cancel-btn" onclick="cancelarOperacion()">CANCELAR</button>
+                    </div>
+                </div>
+                
+                <div id="return-details" style="display: none; text-align: center; border: 1px solid #fed7aa; background: #fff7ed; padding: 20px; border-radius: 8px;">
+                    <span style="font-size: 2rem; display: block; margin-bottom: 10px;">🔄</span>
+                    <p style="margin: 0 0 15px; font-weight: bold; color: #c2410c;">¿Desea registrar la devolución de este recurso?</p>
+                    <p id="return-info-prestamo" style="font-size: 0.9rem; color: #475569; margin-bottom: 20px;"></p>
+                    <div class="loan-buttons">
+                        <button class="confirm-btn" onclick="confirmarDevolucion()">CONFIRMAR DEVOLUCIÓN</button>
+                        <button class="cancel-btn" onclick="cancelarOperacion()">CANCELAR</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Cargar inventario desde LocalStorage o usar el inicial
+        let inventario = JSON.parse(localStorage.getItem('biblioteca_inventario'));
+
+        if (!inventario) {
+            inventario = [
+                ...Array.from({ length: 12 }, (_, i) => ({ id: `NET-${i + 1}`, nombre: `Netbook Conectar Igualdad #${i + 1}`, categoria: "Tecnología", disponible: true, prestadoA: null })),
+                ...Array.from({ length: 3 }, (_, i) => ({ id: `ALA-${i + 1}`, nombre: `Alargue Eléctrico #${i + 1}`, categoria: "Accesorios", disponible: true, prestadoA: null })),
+                
+                { id: "LIB-1", nombre: "El Martín Fierro (José Hernández)", categoria: "Libros", disponible: true, prestadoA: null },
+                { id: "LIB-2", nombre: "Facundo (Domingo F. Sarmiento)", categoria: "Libros", disponible: true, prestadoA: null },
+                { id: "LIB-3", nombre: "El matadero (Esteban Echeverría)", categoria: "Libros", disponible: true, prestadoA: null },
+                { id: "LIB-4", nombre: "Don Segundo Sombra (Ricardo Güiraldes)", categoria: "Libros", disponible: true, prestadoA: null },
+                { id: "LIB-5", nombre: "Los siete locos (Roberto Arlt)", categoria: "Libros", disponible: true, prestadoA: null },
+                { id: "LIB-6", nombre: "El juguete rabioso (Roberto Arlt)", categoria: "Libros", disponible: true, prestadoA: null },
+                { id: "LIB-7", nombre: "Ficciones (Jorge Luis Borges)", categoria: "Libros", disponible: true, prestadoA: null },
+                { id: "LIB-8", nombre: "El Aleph (Jorge Luis Borges)", categoria: "Libros", disponible: true, prestadoA: null },
+                { id: "LIB-9", nombre: "El túnel (Ernesto Sabato)", categoria: "Libros", disponible: true, prestadoA: null },
+                { id: "LIB-10", nombre: "Sobre héroes y tumbas (Ernesto Sabato)", categoria: "Libros", disponible: true, prestadoA: null },
+                { id: "LIB-11", nombre: "Rayuela (Julio Cortázar)", categoria: "Libros", disponible: true, prestadoA: null },
+                { id: "LIB-12", nombre: "Bestiario (Julio Cortázar)", categoria: "Libros", disponible: true, prestadoA: null },
+                { id: "LIB-13", nombre: "La invención de Morel (Adolfo Bioy Casares)", categoria: "Libros", disponible: true, prestadoA: null },
+                { id: "LIB-14", nombre: "Boquitas pintadas (Manuel Puig)", categoria: "Libros", disponible: true, prestadoA: null },
+                { id: "LIB-15", nombre: "Rosaura a las diez (Marco Denevi)", categoria: "Libros", disponible: true, prestadoA: null },
+
+                { id: "MAP-1", nombre: "Mapa del Mundo (Planisferio Político)", categoria: "Mapas", disponible: true, prestadoA: null },
+                { id: "MAP-2", nombre: "Mapa de Argentina (Físico)", categoria: "Mapas", disponible: true, prestadoA: null },
+                { id: "MAP-3", nombre: "Mapa de San Luis (Político)", categoria: "Mapas", disponible: true, prestadoA: null }
+            ];
+            guardarInventario();
+        }
+
+        let usuariosRegistrados = JSON.parse(localStorage.getItem('biblioteca_usuarios')) || [];
+        let sesionActiva = JSON.parse(localStorage.getItem('biblioteca_sesion')) || null;
+        let categoriaActual = 'Todos';
+        let itemSeleccionado = null;
+        let photoBase64 = ''; // Almacena temporalmente la foto cargada
+
+        // Al iniciar la página
+        window.onload = function() {
+            if (sesionActiva) {
+                mostrarMainScreen(sesionActiva);
+            }
+        };
+
+        function guardarInventario() {
+            localStorage.setItem('biblioteca_inventario', JSON.stringify(inventario));
+        }
+
+        function switchAuthTab(tab) {
+            document.getElementById('tab-login').classList.toggle('active', tab === 'login');
+            document.getElementById('tab-register').classList.toggle('active', tab === 'register');
+            document.getElementById('form-login').style.display = tab === 'login' ? 'block' : 'none';
+            document.getElementById('form-register').style.display = tab === 'register' ? 'block' : 'none';
+        }
+
+        function toggleLoginCurso() {
+            const cargo = document.getElementById('login-cargo').value;
+            document.getElementById('login-campos-alumno').style.display = (cargo === 'Alumno') ? 'block' : 'none';
+        }
+
+        function toggleRegCurso() {
+            const cargo = document.getElementById('reg-cargo').value;
+            document.getElementById('reg-campos-alumno').style.display = (cargo === 'Alumno') ? 'block' : 'none';
+        }
+
+        // Previsualizar la foto de perfil en registro
+        function previewPhoto(event) {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    photoBase64 = e.target.result;
+                    document.getElementById('reg-photo-preview').innerHTML = `<img src="${photoBase64}" alt="Foto Perfil">`;
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        // Registrar un nuevo usuario
+        function registrarUsuario() {
+            const cargo = document.getElementById('reg-cargo').value;
+            const nombre = document.getElementById('reg-nombre').value.trim();
+            const pass = document.getElementById('reg-pass').value;
+
+            if (!cargo || !nombre || !pass) {
+                alert('Por favor, complete todos los campos.');
+                return;
+            }
+
+            if (pass.length < 8) {
+                alert('La contraseña debe tener al menos 8 caracteres.');
+                return;
+            }
+
+            let curso = '';
+            let division = '';
+            if (cargo === 'Alumno') {
+                curso = document.getElementById('reg-curso').value;
+                division = document.getElementById('reg-division').value;
+            }
+
+            // Comprobar si ya existe un usuario con el mismo nombre y cargo
+            const existe = usuariosRegistrados.some(u => u.nombre.toLowerCase() === nombre.toLowerCase() && u.cargo === cargo);
+            if (existe) {
+                alert('Ya existe un usuario registrado con ese nombre y cargo.');
+                return;
+            }
+
+            // Si no subió foto, avatar por defecto
+            const defaultAvatar = 'https://cdn-icons-png.flaticon.com/512/3135/3135715.png';
+            const nuevoUsuario = {
+                cargo: cargo,
+                nombre: nombre,
+                curso: curso,
+                division: division,
+                password: pass,
+                foto: photoBase64 || defaultAvatar
+            };
+
+            usuariosRegistrados.push(nuevoUsuario);
+            localStorage.setItem('biblioteca_usuarios', JSON.stringify(usuariosRegistrados));
+
+            alert('¡Registro exitoso! Ya podés iniciar sesión con tus datos.');
+            
+            // Limpiar formulario y pasar a Login
+            document.getElementById('form-register').reset();
+            document.getElementById('reg-photo-preview').innerHTML = '<span class="photo-preview-placeholder">👤</span>';
+            photoBase64 = '';
+            switchAuthTab('login');
+        }
+
+        // Iniciar Sesión
+        function login() {
+            const cargo = document.getElementById('login-cargo').value;
+            const nombre = document.getElementById('login-nombre').value.trim();
+            const pass = document.getElementById('login-pass').value;
+
+            if (!cargo || !nombre || !pass) {
+                alert('Por favor, complete todos los campos.');
+                return;
+            }
+
+            // Buscar usuario en la base de datos
+            const usuario = usuariosRegistrados.find(u => 
+                u.cargo === cargo && 
+                u.nombre.toLowerCase() === nombre.toLowerCase()
+            );
+
+            if (!usuario) {
+                alert('Usuario no encontrado. Verifique su cargo y nombre, o regístrese si es su primera vez.');
+                return;
+            }
+
+            // Verificar contraseña
+            if (usuario.password !== pass) {
+                alert('Contraseña incorrecta. Intente nuevamente.');
+                return;
+            }
+
+            // Guardar sesión
+            sesionActiva = usuario;
+            localStorage.setItem('biblioteca_sesion', JSON.stringify(sesionActiva));
+
+            mostrarMainScreen(usuario);
+        }
+
+        function mostrarMainScreen(usuario) {
+            let cargoDisplay = usuario.cargo;
+            if (usuario.cargo === 'Alumno') {
+                cargoDisplay += ` (${usuario.curso} "${usuario.division}")`;
+            }
+
+            document.getElementById('operador-display-nombre').textContent = usuario.nombre;
+            document.getElementById('operador-display-cargo').textContent = cargoDisplay;
+            document.getElementById('user-display-photo').src = usuario.foto;
+
+            document.getElementById('auth-screen').style.display = 'none';
+            document.getElementById('main-screen').style.display = 'block';
+
+            renderizarRecursos();
+        }
+
+        function logout() {
+            if (confirm('¿Desea cerrar la sesión actual?')) {
+                sesionActiva = null;
+                localStorage.removeItem('biblioteca_sesion');
+                document.getElementById('main-screen').style.display = 'none';
+                document.getElementById('auth-screen').style.display = 'flex';
+                document.getElementById('form-login').reset();
+            }
+        }
+
+        // Renderizar Recursos con Buscador y Filtros
+        function renderizarRecursos() {
+            const contenedor = document.getElementById('recursos-list');
+            contenedor.innerHTML = '';
+
+            const busqueda = document.getElementById('search-input').value.toLowerCase();
+
+            const itemsFiltrados = inventario.filter(item => {
+                const coincideCategoria = (categoriaActual === 'Todos' || item.categoria === categoriaActual);
+                const coincideBusqueda = item.nombre.toLowerCase().includes(busqueda) || item.id.toLowerCase().includes(busqueda);
+                return coincideCategoria && coincideBusqueda;
+            });
+
+            if (itemsFiltrados.length === 0) {
+                contenedor.innerHTML = `<li style="text-align: center; color: #64748b; padding: 20px;">No se encontraron recursos.</li>`;
+                return;
+            }
+
+            itemsFiltrados.forEach(item => {
+                const li = document.createElement('li');
+                li.className = 'recurso-item';
+                li.innerHTML = `
+                    <div class="recurso-info">
+                        <h4>${item.nombre} <small style="color: #64748b; font-size: 0.75rem;">(${item.id})</small></h4>
+                        <span class="tag-categoria">${item.categoria}</span>
+                        <p class="status ${item.disponible ? 'status-disponible' : 'status-prestado'}">
+                            ${item.disponible ? '✓ Disponible' : `⚠️ Prestado a: ${item.prestadoA}`}
+                        </p>
+                    </div>
+                    <button class="btn-accion ${item.disponible ? 'btn-prestar' : 'btn-devolver'}" onclick="seleccionarRecurso('${item.id}')">
+                        ${item.disponible ? 'PRESTAR' : 'DEVOLVER'}
+                    </button>
+                `;
+                contenedor.appendChild(li);
+            });
+        }
+
+        function seleccionarRecurso(id) {
+            itemSeleccionado = inventario.find(i => i.id === id);
+            document.getElementById('no-item-selected').style.display = 'none';
+            document.getElementById('selected-item-name').value = itemSeleccionado.nombre;
+
+            if (itemSeleccionado.disponible) {
+                document.getElementById('loan-details').style.display = 'block';
+                document.getElementById('return-details').style.display = 'none';
+                toggleFormPrestamoAlumno();
+            } else {
+                document.getElementById('loan-details').style.display = 'none';
+                document.getElementById('return-details').style.display = 'block';
+                document.getElementById('return-info-prestamo').textContent = `Actualmente en posesión de: ${itemSeleccionado.prestadoA}`;
+            }
+        }
+
+        function toggleFormPrestamoAlumno() {
+            const tipo = document.getElementById('solicitante-tipo').value;
+            const camposAlumno = document.getElementById('prestamo-campos-alumno');
+            camposAlumno.style.display = (tipo === 'Alumno') ? 'block' : 'none';
+        }
+
+        function confirmarPrestamo() {
+            const tipo = document.getElementById('solicitante-tipo').value;
+            const nombre = document.getElementById('solicitante-nombre').value.trim();
+
+            if (!nombre) { alert('Ingrese el nombre y apellido del solicitante.'); return; }
+
+            let detallePrestamo = `${nombre} (${tipo})`;
+
+            if (tipo === 'Alumno') {
+                const curso = document.getElementById('prestamo-alumno-curso').value;
+                const div = document.getElementById('prestamo-alumno-division').value;
+                detallePrestamo = `${nombre} (Alumno - ${curso} "${div}")`;
+            }
+
+            itemSeleccionado.disponible = false;
+            itemSeleccionado.prestadoA = detallePrestamo;
+
+            guardarInventario();
+            cancelarOperacion();
+            renderizarRecursos();
+        }
+
+        function confirmarDevolucion() {
+            itemSeleccionado.disponible = true;
+            itemSeleccionado.prestadoA = null;
+
+            guardarInventario();
+            cancelarOperacion();
+            renderizarRecursos();
+        }
+
+        function cancelarOperacion() {
+            itemSeleccionado = null;
+            document.getElementById('no-item-selected').style.display = 'block';
+            document.getElementById('loan-details').style.display = 'none';
+            document.getElementById('return-details').style.display = 'none';
+            document.getElementById('solicitante-nombre').value = '';
+        }
+
+        function filtrar(categoria, boton) {
+            categoriaActual = categoria;
+            document.querySelectorAll('.btn-filtro').forEach(btn => btn.classList.remove('activo'));
+            boton.classList.add('activo');
+            renderizarRecursos();
+        }
+    </script>
+</body>
+</html>
